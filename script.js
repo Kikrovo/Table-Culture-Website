@@ -42,6 +42,8 @@ revealElements.forEach((element) => {
   revealObserver.observe(element);
 });
 
+
+
 const quoteForm = document.getElementById("quote-form");
 const formStatus = document.getElementById("form-status");
 
@@ -49,40 +51,72 @@ quoteForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 
     const formData = new FormData(quoteForm);
+    const submitButton = quoteForm.querySelector(
+        'button[type="submit"]'
+    );
 
-    const quoteData = {
-        name: formData.get("name"),
-        email: formData.get("email"),
-        company: formData.get("company"),
-        message: formData.get("message")
-    };
-
+    submitButton.disabled = true;
     formStatus.textContent = "Sending your request...";
 
     try {
-        const response = await fetch("http://127.0.0.1:8000/api/quote", {
+        const response = await fetch("https://api.web3forms.com/submit", {
             method: "POST",
             headers: {
-                "Content-Type": "application/json"
+                Accept: "application/json"
             },
-            body: JSON.stringify(quoteData)
+            body: formData
         });
+
+        const result = await response.json();
 
         if (response.status === 429) {
             formStatus.textContent =
-                "Too many requests. Please wait a minute before trying again.";
+                "Too many requests. Please try again later.";
             return;
         }
 
-        if (!response.ok) {
+        if (!response.ok || !result.success) {
             throw new Error("Failed to submit quote request");
-}
+        }
 
-        formStatus.textContent = "Your request has been submitted successfully!";
+        formStatus.textContent =
+            "Your request has been submitted successfully!";
+
         quoteForm.reset();
 
     } catch (error) {
         console.error("Quote submission error:", error);
-        formStatus.textContent = "Something went wrong. Please try again.";
+        formStatus.textContent =
+            "Something went wrong. Please try again.";
+    } finally {
+        submitButton.disabled = false;
     }
 });
+
+// Mobile navigation
+const menuToggle = document.querySelector(".menu-toggle");
+const siteHeader = document.querySelector(".site-header");
+
+if (menuToggle && siteHeader) {
+  function closeMenu() {
+    siteHeader.classList.remove("menu-open");
+    menuToggle.setAttribute("aria-expanded", "false");
+    menuToggle.setAttribute("aria-label", "Open navigation");
+  }
+
+  closeMenu();
+
+  menuToggle.addEventListener("click", () => {
+    const open = siteHeader.classList.toggle("menu-open");
+    menuToggle.setAttribute("aria-expanded", String(open));
+    menuToggle.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
+  });
+
+  siteHeader.querySelectorAll(".nav a").forEach(link => link.addEventListener("click", closeMenu));
+
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") closeMenu();
+  });
+
+  window.matchMedia("(max-width: 1500px)").addEventListener("change", closeMenu);
+}
